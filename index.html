@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ABS E‑commerce • Simulador de 3 Agentes (Director de E‑commerce)</title>
+  <meta name="description" content="Simulador ABS con tres agentes/directores de E‑commerce para prácticas de Tecnicatura en Comercio Electrónico y Marketing Digital.">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="hdr">
+    <h1>Simulador ABS · Director de E‑commerce (3 agentes) <span class="badge">25 minutos</span></h1>
+    <p class="sub">Tres productos, tres agentes (Directores). Interactúa en 3 etapas: (1) Descubrimiento, (2) Diseño de solución, (3) Cierre y KPIs. Al final, cada Director emite Aprobado/No Aprobado con feedback.</p>
+    <div class="controls">
+      <button class="btn primary" id="btnStart">Iniciar Simulador</button>
+      <button class="btn" id="btnStage">Forzar siguiente etapa</button>
+      <button class="btn ghost" id="btnExport">Exportar transcripciones (JSON)</button>
+      <button class="btn danger" id="btnReset">Reiniciar</button>
+      <div class="meta">
+        <span class="pill">Tiempo restante: <span class="timer" id="timer">25:00</span></span>
+        <span class="pill">Modo: <span id="mode">Simulación local</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="grid" id="agentsGrid"></section>
+
+    <section class="footer">
+      <div class="panel">
+        <h3>Cómo funciona</h3>
+        <p class="small">Cada panel representa a un Director de E‑commerce con un producto distinto. La interacción se organiza en 3 etapas. El Director va cambiando requerimientos según tus respuestas; si cubrís los criterios mínimos, avanza de etapa. Al final, decide Aprobado/No Aprobado con retroalimentación.</p>
+        <ul class="small">
+          <li><strong>Etapa 1 – Descubrimiento:</strong> objetivos, público, catálogo, pricing, canales, restricciones.</li>
+          <li><strong>Etapa 2 – Diseño de solución:</strong> arquitectura (CMS/OMS/PIM/ERP), UX/SEO, logística, medios de pago, compliance, analítica, plan de proyecto.</li>
+          <li><strong>Etapa 3 – Cierre & KPIs:</strong> plan de lanzamiento, KPIs y metas, riesgos/mitigación, SLA, costos y ROI preliminar.</li>
+        </ul>
+        <p class="small muted">Docencia: podés cambiar a un LLM real poniendo <code class="inline">LLM_MODE=true</code> y proveyendo un endpoint en <code class="inline">/api/chat</code>. Por defecto corre en simulación local, sin claves.</p>
+      </div>
+      <div class="panel rubrica">
+        <h3>Rúbrica (auto-calculada por cada agente)</h3>
+        <table>
+          <thead>
+            <tr><th>Criterio</th><th>Descripción</th><th>Peso</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Recolección de requerimientos</td><td>Cubre objetivos, segmentos, catálogo, pricing, canales, limitaciones.</td><td>25%</td></tr>
+            <tr><td>Diseño técnico</td><td>Arquitectura, integraciones, seguridad, cumplimiento, escalabilidad.</td><td>30%</td></tr>
+            <tr><td>Operación & logística</td><td>Pagos, envíos, devoluciones, SLA, atención al cliente.</td><td>20%</td></tr>
+            <tr><td>Growth & medición</td><td>SEO/SEM, contenido, CRM, KPIs con metas y analítica.</td><td>15%</td></tr>
+            <tr><td>Planificación</td><td>Roadmap por sprints, riesgos y mitigación, costos/ROI.</td><td>10%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Si se desea usar un backend LLM, cambiar a true y ofrecer /api/chat
+    const LLM_MODE = false;
+  </script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
