@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ABS E‑commerce • Simulador de 3 Agentes (Director de E‑commerce)</title>
+  <style>
+    :root {
+      --bg: #0f172a; /* slate-900 */
+      --panel: #111827; /* gray-900 */
+      --muted: #6b7280; /* gray-500 */
+      --text: #e5e7eb; /* gray-200 */
+      --accent: #22d3ee; /* cyan-400 */
+      --accent-2: #a78bfa; /* violet-400 */
+      --ok: #34d399; /* emerald-400 */
+      --warn: #f59e0b; /* amber-500 */
+      --bad: #f43f5e; /* rose-500 */
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; background:linear-gradient(120deg, #0b1025, #0f172a); color:var(--text); font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif; }
+    header { padding: 20px 24px; border-bottom: 1px solid #1f2937; position: sticky; top:0; backdrop-filter: blur(6px); background: rgba(15,23,42,.7); z-index: 50; }
+    h1 { margin:0 0 6px; font-size: clamp(20px, 2.8vw, 28px); letter-spacing:.3px; }
+    .sub { color: var(--muted); font-size: 14px; }
+
+    .controls { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+    .btn { background:#1f2937; border:1px solid #374151; color:var(--text); padding:10px 14px; border-radius:10px; cursor:pointer; transition:.2s ease; }
+    .btn:hover { transform: translateY(-1px); border-color: var(--accent); box-shadow: 0 0 0 2px rgba(34,211,238,.15) inset; }
+    .btn.primary { background:linear-gradient(90deg, var(--accent), var(--accent-2)); color:#0b1025; border:none; font-weight: 700; }
+    .btn.danger { background: var(--bad); color:#fff; border:none; }
+    .btn.ghost { background: transparent; border: 1px dashed #334155; }
+
+    .meta { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+    .pill { padding:6px 10px; border-radius:999px; background:#0b1228; border:1px solid #243042; font-size:13px; color:#a1a1aa; }
+    .timer { font-variant-numeric: tabular-nums; font-weight:700; color:var(--accent); }
+
+    main { padding: 18px 20px 30px; max-width: 1400px; margin: 0 auto; }
+
+    .grid { display:grid; grid-template-columns: repeat(3, 1fr); gap:16px; }
+    @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } }
+
+    .agent { background: var(--panel); border:1px solid #1f2937; border-radius: 16px; display:flex; flex-direction:column; min-height: 540px; }
+    .agent header { padding: 14px 16px; border-bottom: 1px solid #1f2937; background: #0b1228; border-top-left-radius:16px; border-top-right-radius:16px; }
+    .agent h2 { margin:0; font-size: 18px; }
+    .badge { font-size:12px; color:#0b1025; background:var(--accent); padding: 3px 8px; border-radius: 999px; margin-left:8px; font-weight:700; }
+
+    .stage { display:flex; gap:8px; align-items:center; margin-top:6px; }
+    .stage-dot { width:10px; height:10px; background:#243042; border-radius:999px; border:1px solid #334155; }
+    .stage-dot.active { background: var(--accent); border-color: transparent; box-shadow:0 0 0 3px rgba(34,211,238,.2); }
+
+    .chat { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+    .messages { flex:1; overflow:auto; padding:14px; display:flex; flex-direction:column; gap:10px; }
+    .msg { background:#0b1228; border:1px solid #1f2937; padding:10px 12px; border-radius: 12px; max-width: 92%; }
+    .msg.user { align-self:flex-end; background: #122138; border-color:#1d3b56; }
+    .msg.agent { align-self:flex-start; }
+    .msg small { display:block; color:#94a3b8; font-size:12px; margin-top:6px; }
+
+    .composer { border-top:1px solid #1f2937; padding:10px; display:flex; gap:8px; }
+    textarea { flex:1; resize:none; min-height:54px; border-radius: 12px; border:1px solid #334155; background:#0b1228; color:var(--text); padding:10px; }
+    .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+
+    .kpibox { padding: 10px 12px; border-top:1px dashed #334155; display:flex; gap:10px; flex-wrap:wrap; background:#0b1025; }
+    .chip { border:1px solid #334155; background:#0b1228; padding:6px 8px; border-radius:999px; font-size:12px; color:#a1a1aa; }
+
+    .footer { margin-top:18px; display:grid; grid-template-columns: 2fr 1fr; gap:16px; }
+    @media (max-width: 1100px) { .footer { grid-template-columns: 1fr; } }
+    .panel { background: var(--panel); border:1px solid #1f2937; border-radius: 16px; padding: 14px; }
+    .panel h3 { margin:6px 0 8px; font-size: 16px; }
+    .small { font-size:13px; color:#a1a1aa; }
+    code.inline { background:#0b1228; border:1px solid #334155; padding:2px 6px; border-radius:8px; }
+
+    .progress { height: 8px; background:#111827; border:1px solid #1f2937; border-radius:999px; overflow:hidden; }
+    .progress > div { height:100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); width:0%; transition: width .4s ease; }
+
+    .decision { font-weight:700; }
+    .decision.ok { color: var(--ok); }
+    .decision.no { color: var(--bad); }
+
+    .rubrica table { width:100%; border-collapse: collapse; }
+    .rubrica th, .rubrica td { border:1px solid #334155; padding:8px; font-size: 13px; }
+    .rubrica th { background:#0b1228; text-align:left; }
+
+    .muted { color:#94a3b8; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Simulador ABS · Director de E‑commerce (3 agentes)
+      <span class="badge">25 minutos</span></h1>
+    <div class="sub">Tres productos, tres agentes (Directores). Interactúa en 3 etapas: (1) Descubrimiento, (2) Diseño de solución, (3) Cierre y KPIs. Al final, cada Director emite Aprobado/No Aprobado con feedback.</div>
+    <div class="controls">
+      <button class="btn primary" id="btnStart">Iniciar Simulador</button>
+      <button class="btn" id="btnStage">Forzar siguiente etapa</button>
+      <button class="btn ghost" id="btnExport">Exportar transcripciones (JSON)</button>
+      <button class="btn danger" id="btnReset">Reiniciar</button>
+      <div class="meta">
+        <span class="pill">Tiempo restante: <span class="timer" id="timer">25:00</span></span>
+        <span class="pill">Modo: <span id="mode">Simulación local</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="grid" id="agentsGrid"><!-- Agents injected here --></section>
+
+    <section class="footer">
+      <div class="panel">
+        <h3>Cómo funciona</h3>
+        <p class="small">Cada panel representa a un Director de E‑commerce con un producto distinto. La interacción se organiza en 3 etapas. El Director va cambiando requerimientos según tus respuestas; si cubrís los criterios mínimos, avanza de etapa. Al final, decide Aprobado/No Aprobado con retroalimentación.</p>
+        <ul class="small">
+          <li><strong>Etapa 1 – Descubrimiento:</strong> objetivos, público, catálogo, pricing, canales, restricciones.</li>
+          <li><strong>Etapa 2 – Diseño de solución:</strong> arquitectura (CMS/OMS/PIM/ERP), UX/SEO, logística, medios de pago, compliance, analítica, plan de proyecto.</li>
+          <li><strong>Etapa 3 – Cierre & KPIs:</strong> plan de lanzamiento, KPIs y metas, riesgos/mitigación, SLA, costos y ROI preliminar.</li>
+        </ul>
+        <p class="small muted">Docencia: podés cambiar a un LLM real poniendo <code class="inline">LLM_MODE=true</code> y proveyendo un endpoint en <code class="inline">/api/chat</code>. Por defecto corre en simulación local, sin claves.</p>
+      </div>
+      <div class="panel rubrica">
+        <h3>Rúbrica (auto-calculada por cada agente)</h3>
+        <table>
+          <thead>
+            <tr><th>Criterio</th><th>Descripción</th><th>Peso</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Recolección de requerimientos</td><td>Cubre objetivos, segmentos, catálogo, pricing, canales, limitaciones.</td><td>25%</td></tr>
+            <tr><td>Diseño técnico</td><td>Arquitectura, integraciones, seguridad, cumplimiento, escalabilidad.</td><td>30%</td></tr>
+            <tr><td>Operación & logística</td><td>Pagos, envíos, devoluciones, SLA, atención al cliente.</td><td>20%</td></tr>
+            <tr><td>Growth & medición</td><td>SEO/SEM, contenido, CRM, KPIs con metas y analítica.</td><td>15%</td></tr>
+            <tr><td>Planificación</td><td>Roadmap por sprints, riesgos y mitigación, costos/ROI.</td><td>10%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+  // =====================
+  // CONFIGURACIÓN ESCENARIOS
+  // =====================
+  const LLM_MODE = false; // Cambiar a true si se conecta a un backend LLM en /api/chat
+
+  // Tres productos/verticales para los Directores
+  const SCENARIOS = [
+    {
+      id: 'A',
+      title: 'ElectroHogar • Heladeras & LFE',
+      persona: 'Santiago P, Director de E‑commerce en cadena de electrodomésticos (1.200 SKUs, 180 tiendas físicas, omnicanal). Prioriza margen, disponibilidad y retiro en tienda.',
+      initialPrompt: `Situación inicial: Estancamiento en ventas online (-7% YoY) en categoría Heladeras de Alta Eficiencia Energética (LFE). Objetivo general: recuperar crecimiento y elevar margen. Presupuesto trimestral limitado.\nRestricciones: logística con roturas históricas 3.2%, SLA de 48h en AMBA, ERP legacy SAP. ¿Cómo lo abordarías?` ,
+      dynamicTweaks: [
+        'Nuevo requisito: Aumentó el costo de flete 18%. Ajustá la propuesta logística y pricing.',
+        'Nuevo requisito: El fabricante exige mostrar etiqueta de eficiencia y garantía extendida en PDP.',
+        'Nuevo requisito: Pico estacional en julio; planificá campañas y stock de seguridad.'
+      ]
+    },
+    {
+      id: 'B',
+      title: 'Indumentaria Deportiva • D2C',
+      persona: 'María L, Directora de E‑commerce en marca D2C de indumentaria técnica. 60% ventas mobile, alto ticket promocional. Foco en retention y personalización.',
+      initialPrompt: `Situación inicial: Caída del LTV y aumento del CAC. Necesitamos relanzar la tienda con personalización, mejorar conversión mobile y reducir devoluciones por talles.\nRestricciones: PIM básico, fotos irregulares, sin guías de talles dinámicas. ¿Tu enfoque?` ,
+      dynamicTweaks: [
+        'Nuevo requisito: Calendario de lanzamientos cápsula cada 3 semanas; definí el backlog y feature flags.',
+        'Nuevo requisito: Integrar probador virtual de talles con data de devoluciones.',
+        'Nuevo requisito: Política de cambios express en 24h para clientes fidelizados.'
+      ]
+    },
+    {
+      id: 'C',
+      title: 'Alimentos Gourmet • Marketplace',
+      persona: 'Diego R, Director de E‑commerce de marketplace de productores gourmet (frescos/refrigerados). Cumplimiento sanitario y cadena de frío críticos.',
+      initialPrompt: `Situación inicial: Expandir a 3 provincias con productos refrigerados. Necesitamos onboarding de sellers, verificación sanitaria y experiencia unificada.\nRestricciones: Cadena de frío tercerizada, múltiples couriers, checkouts fragmentados. ¿Propuesta integral?` ,
+      dynamicTweaks: [
+        'Nuevo requisito: Trazabilidad por lote y recall en 24h; diseñá el flujo y auditoría.',
+        'Nuevo requisito: Etiquetado nutricional y alérgenos obligatorio en PDP y factura.',
+        'Nuevo requisito: Ventanas de entrega programada y multiorigen por carrito.'
+      ]
+    }
+  ];
+
+  // Criterios por etapa (palabras clave simples para simulación). En LLM_MODE se ignoran.
+  const CRITERIA = {
+    1: [ // Descubrimiento
+      ['objetivo','meta','kpi','crecimiento','margen'],
+      ['segmento','público','buyer','persona'],
+      ['catálogo','sku','pdp','atributos'],
+      ['price','pricing','margen','promoción'],
+      ['canal','omnicanal','retiro','tienda','marketplace'],
+      ['restricción','limitación','sla','erp','sap','riesgo']
+    ],
+    2: [ // Diseño
+      ['arquitectura','cms','headless','pim','oms','erp','api','middleware'],
+      ['ux','ui','seo','velocidad','core web vitals','accesibilidad'],
+      ['logística','envío','fulfillment','última milla','fifo','frío'],
+      ['pagos','psp','fraude','tokenización','cuotas','qr'],
+      ['compliance','legal','datos','privacidad','rgpd','aae'],
+      ['analítica','gtm','ga4','crm','cdp','dash','atribución'],
+      ['plan','cronograma','sprint','backlog','raci']
+    ],
+    3: [ // Cierre
+      ['lanzamiento','go live','rollout','piloto'],
+      ['kpi','metas','conversión','ltv','cac','aov','nps'],
+      ['riesgo','mitigación','contingencia','plan b'],
+      ['sla','soporte','atc','devolución'],
+      ['costo','presupuesto','roi','payback']
+    ]
+  };
+
+  // =====================
+  // ESTADO Y UTILIDADES
+  // =====================
+  const state = {
+    running: false,
+    timeLeft: 25*60,
+    stage: 1,
+    agents: {}, // id -> {messages:[], score:0..100, tweaksIdx, decided}
+    transcripts: {}
+  };
+
+  function el(html){ const d=document.createElement('div'); d.innerHTML=html.trim(); return d.firstChild; }
+  function fmtTime(s){ const m=Math.floor(s/60).toString().padStart(2,'0'); const ss=(s%60).toString().padStart(2,'0'); return `${m}:${ss}`; }
+
+  function initAgents(){
+    const grid = document.getElementById('agentsGrid');
+    grid.innerHTML = '';
+    SCENARIOS.forEach(s=>{
+      state.agents[s.id] = { score:0, tweaksIdx:0, decided:false, stage:1, criteriaHit:{1:new Set(),2:new Set(),3:new Set()}, messages:[] };
+      grid.appendChild(renderAgentCard(s));
+      pushAgentMsg(s.id, `Soy ${s.persona}.`, 'agent');
+      pushAgentMsg(s.id, s.initialPrompt, 'agent');
+      renderProgress(s.id);
+    });
+  }
+
+  function renderAgentCard(s){
+    const card = el(`
+      <article class="agent" id="agent-${s.id}">
+        <header>
+          <h2>${s.title} <span class="badge">Director</span></h2>
+          <div class="stage" id="stage-${s.id}">
+            <span class="stage-dot ${state.stage===1?'active':''}"></span>
+            <span class="stage-dot ${state.stage===2?'active':''}"></span>
+            <span class="stage-dot ${state.stage===3?'active':''}"></span>
+          </div>
+        </header>
+        <div class="chat">
+          <div class="messages" id="messages-${s.id}"></div>
+          <div class="kpibox" id="kpi-${s.id}"></div>
+          <div class="composer">
+            <textarea id="input-${s.id}" placeholder="Escribe tu respuesta al Director… (usa términos técnicos, KPIs y un plan claro)"></textarea>
+            <div class="row">
+              <button class="btn" onclick="sendMsg('${s.id}')">Enviar</button>
+              <button class="btn ghost" onclick="hint('${s.id}')">Pista</button>
+            </div>
+          </div>
+        </div>
+      </article>
+    `);
+    return card;
+  }
+
+  function pushAgentMsg(id, text, role='agent'){
+    const box = document.getElementById('messages-'+id);
+    const msg = el(`<div class="msg ${role}">${escapeHtml(text)}</div>`);
+    box.appendChild(msg);
+    box.scrollTop = box.scrollHeight;
+    state.agents[id].messages.push({ role, text, ts: Date.now(), stage: state.stage });
+  }
+
+  function escapeHtml(str){
+    return str.replace(/[&<>\n]/g, s=>({"&":"&amp;","<":"&lt;",">":"&gt;","\n":"<br>"}[s]));
+  }
+
+  function renderProgress(id){
+    // Simple chips con criterios cubiertos
+    const kpi = document.getElementById('kpi-'+id);
+    const hits = state.agents[id].criteriaHit[state.stage] || new Set();
+    kpi.innerHTML = '';
+    kpi.appendChild(el(`<span class="chip">Etapa ${state.stage}: criterios cubiertos ${hits.size}/${CRITERIA[state.stage].length}</span>`));
+    const bar = el(`<div class="progress" style="width:100%"><div style="width:${(hits.size/CRITERIA[state.stage].length)*100}%"></div></div>`);
+    kpi.appendChild(bar);
+  }
+
+  async function sendMsg(id){
+    const ta = document.getElementById('input-'+id);
+    let text = ta.value.trim();
+    if(!text) return;
+    pushAgentMsg(id, text, 'user');
+    ta.value='';
+
+    if(LLM_MODE){
+      // En modo LLM, enviamos contexto y etapa actual al backend
+      const scenario = SCENARIOS.find(s=>s.id===id);
+      const payload = {
+        scenario: scenario,
+        stage: state.stage,
+        transcript: state.agents[id].messages
+      };
+      try {
+        const res = await fetch('/api/chat', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ prompt: text, context: payload }) });
+        const json = await res.json();
+        pushAgentMsg(id, json.reply || '[Sin respuesta del modelo]', 'agent');
+      } catch(e){
+        pushAgentMsg(id, 'Error de conexión con el backend LLM. Continuá en modo simulación local.', 'agent');
+      }
+    } else {
+      // SIMULACIÓN LOCAL: evaluar criterios por etapa con keywords
+      scoreAndReply(id, text);
+    }
+  }
+
+  function scoreAndReply(id, text){
+    const stageCriteria = CRITERIA[state.stage];
+    const lc = text.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+    let hits = state.agents[id].criteriaHit[state.stage];
+    stageCriteria.forEach((kwList, idx)=>{
+      if(kwList.some(kw => lc.includes(kw))) hits.add(idx);
+    });
+    renderProgress(id);
+
+    const need = Math.ceil(stageCriteria.length * 0.6); // cubrir 60% para avanzar
+    const scenario = SCENARIOS.find(s=>s.id===id);
+
+    if(hits.size >= need){
+      // Introduce tweak dinámico o avanza etapa
+      if(state.agents[id].tweaksIdx < scenario.dynamicTweaks.length && state.stage < 3){
+        const tweak = scenario.dynamicTweaks[state.agents[id].tweaksIdx++];
+        pushAgentMsg(id, `✔️ Bien, avanzás sólido. ${tweak}`, 'agent');
+      } else if(state.stage < 3){
+        pushAgentMsg(id, 'Pasemos a la siguiente etapa: enfocá tu respuesta en los puntos críticos indicados.', 'agent');
+      } else {
+        // Etapa 3: decidir
+        const decision = decide(id);
+        pushAgentMsg(id, decision.msg, 'agent');
+        state.agents[id].decided = true;
+      }
+    } else {
+      // feedback de mejora
+      const missing = stageCriteria
+        .map((kwList, i)=>({i, ok: hits.has(i), hint: kwList[0]}))
+        .filter(x=>!x.ok)
+        .slice(0,2)
+        .map(x=>x.hint)
+        .join(', ');
+      pushAgentMsg(id, `Necesito que profundices en: ${missing}. Sé específico y justificá con datos/KPIs.`, 'agent');
+    }
+  }
+
+  function decide(id){
+    // Ponderación simple por criterios cubiertos en las 3 etapas
+    const weights = {1:0.25, 2:0.45, 3:0.30};
+    let score = 0;
+    [1,2,3].forEach(st=>{
+      const total = CRITERIA[st].length;
+      const hits = (state.agents[id].criteriaHit[st]||new Set()).size;
+      score += (hits/total)*weights[st]*100;
+    });
+    state.agents[id].score = Math.round(score);
+    const approved = score >= 70; // umbral
+    const klass = approved ? 'ok' : 'no';
+    return { ok: approved, msg: `Decisión final: <span class="decision ${klass}">${approved? 'APROBADO ✅':'NO APROBADO ❌'}</span>. Puntaje: ${state.agents[id].score}. ${approved? 'Buen cierre: cubriste los riesgos y KPIs clave.':'Faltó cubrir aspectos críticos: revisá riesgos, KPIs y plan de implementación con mayor detalle.'}` };
+  }
+
+  function hint(id){
+    const list = CRITERIA[state.stage]
+      .map(kw=>kw[0])
+      .slice(0,5)
+      .join(' · ');
+    pushAgentMsg(id, `Sugerencia para esta etapa: abordá → ${list}.`, 'agent');
+  }
+
+  function forceNextStage(){
+    if(state.stage < 3){ state.stage++; updateStageDots(); broadcast(`⏩ Avanzamos a Etapa ${state.stage}.`); } else { broadcast('Ya estás en la Etapa 3.'); }
+  }
+
+  function broadcast(text){
+    SCENARIOS.forEach(s=> pushAgentMsg(s.id, text, 'agent'));
+  }
+
+  function updateStageDots(){
+    SCENARIOS.forEach(s=>{
+      const dots = document.querySelectorAll(`#stage-${s.id} .stage-dot`);
+      dots.forEach((d,i)=>{ d.classList.toggle('active', i < state.stage); });
+      renderProgress(s.id);
+    });
+  }
+
+  // =====================
+  // TIMER Y CONTROL SUPERIOR
+  // =====================
+  let timerInt = null;
+  function start(){
+    if(state.running) return;
+    state.running = true;
+    document.getElementById('btnStart').disabled = true;
+    initAgents();
+    timerInt = setInterval(()=>{
+      state.timeLeft--; document.getElementById('timer').textContent = fmtTime(state.timeLeft);
+      if(state.timeLeft === 60) broadcast('⏰ Queda 1 minuto: sintetizá KPIs, riesgos y plan.');
+      if(state.timeLeft <= 0){
+        clearInterval(timerInt); state.running = false;
+        broadcast('⏳ Tiempo finalizado. Emitiendo decisiones…');
+        // Forzar decisión para quienes no la tengan (con lo que haya)
+        SCENARIOS.forEach(s=>{
+          if(!state.agents[s.id].decided){
+            const decision = decide(s.id);
+            pushAgentMsg(s.id, decision.msg, 'agent');
+            state.agents[s.id].decided = true;
+          }
+        });
+      }
+    }, 1000);
+  }
+
+  function reset(){
+    clearInterval(timerInt);
+    state.running = false;
+    state.timeLeft = 25*60;
+    state.stage = 1;
+    state.agents = {};
+    document.getElementById('timer').textContent = '25:00';
+    initAgents();
+    document.getElementById('btnStart').disabled = false;
+  }
+
+  function exportJSON(){
+    const blob = new Blob([JSON.stringify(state.agents, null, 2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `ABS_ecommerce_transcripts_${new Date().toISOString().slice(0,19)}.json`;
+    a.click();
+  }
+
+  // =====================
+  // BOOTSTRAP
+  // =====================
+  document.getElementById('btnStart').addEventListener('click', ()=>{ start(); });
+  document.getElementById('btnStage').addEventListener('click', ()=>{ forceNextStage(); });
+  document.getElementById('btnExport').addEventListener('click', ()=>{ exportJSON(); });
+  document.getElementById('btnReset').addEventListener('click', ()=>{ reset(); });
+
+  // render inicial
+  initAgents();
+  </script>
+</body>
+</html>
